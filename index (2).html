@@ -1,0 +1,233 @@
+<!-- DC Handal × Zeekr Power — co-branded charging network map -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zeekr Power · Powered by DC Handal — Charging Network</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#0c0f0d; --bg2:#12161300; --panel:#15191780; --panel-solid:#161b18;
+    --line:#2a302c; --line2:#363d38;
+    --txt:#eef2ee; --muted:#9aa49c; --faint:#6b746d;
+    --acc:#f76400;            /* Zeekr Blaze Orange */
+    --acc-dim:#c44f00;
+    --hot:#ffc24b;            /* ultra-fast flag (amber) */
+    --r:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"Plus Jakarta Sans",system-ui,sans-serif;
+    color:var(--txt); background:var(--bg);
+    background-image:
+      radial-gradient(900px 500px at 85% -10%, rgba(247,100,0,.13), transparent 60%),
+      radial-gradient(700px 600px at -10% 30%, rgba(120,200,255,.05), transparent 55%);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:22px 16px 60px}
+
+  /* ---- header ---- */
+  header{margin-bottom:18px}
+  .lockup{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .mark{
+    font-family:"Sora",sans-serif;font-weight:800;letter-spacing:.02em;
+    font-size:clamp(20px,5.4vw,30px);line-height:1;
+  }
+  .mark .z{color:var(--acc)}
+  .mark .x{color:var(--faint);font-weight:600;margin:0 .35em}
+  .mark .d{color:var(--txt)}
+  .tag{
+    margin-top:9px;color:var(--muted);font-size:14px;max-width:62ch;line-height:1.5
+  }
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .chip{
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:8px 13px;font-size:12.5px;color:var(--muted);
+    display:flex;align-items:center;gap:7px;backdrop-filter:blur(6px)
+  }
+  .chip b{color:var(--txt);font-family:"Sora";font-weight:700;font-size:14px}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--acc)}
+
+  /* ---- controls ---- */
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 14px}
+  button.act{
+    font-family:"Sora";font-weight:600;font-size:14px;cursor:pointer;
+    border-radius:12px;padding:12px 16px;border:1px solid var(--line2);
+    background:var(--panel-solid);color:var(--txt);display:flex;align-items:center;gap:9px;
+    transition:.18s transform,.18s border-color,.18s background
+  }
+  button.act:hover{transform:translateY(-1px);border-color:var(--acc-dim)}
+  button.act.primary{background:var(--acc);color:#10130a;border-color:var(--acc)}
+  button.act svg{width:17px;height:17px}
+
+  /* ---- map ---- */
+  #map{height:62vh;min-height:380px;max-height:560px;border-radius:var(--r);
+       border:1px solid var(--line);background:#0e1210;z-index:0}
+  .leaflet-popup-content-wrapper{background:var(--panel-solid);color:var(--txt);
+       border:1px solid var(--line2);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+  .leaflet-popup-tip{background:var(--panel-solid);border:1px solid var(--line2)}
+  .leaflet-popup-content{margin:13px 15px;font-family:"Plus Jakarta Sans"}
+  .pop h4{margin:0 0 2px;font-family:"Sora";font-size:15px}
+  .pop .sub{color:var(--muted);font-size:12px;margin-bottom:9px}
+  .pop .spec{display:flex;gap:7px;margin-bottom:11px}
+  .pop a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;
+       background:var(--acc);color:#10130a;font-weight:700;font-size:12.5px;
+       font-family:"Sora";padding:8px 12px;border-radius:9px}
+  .badge{font-family:"Sora";font-weight:700;font-size:11.5px;padding:4px 9px;border-radius:7px;
+       background:rgba(247,100,0,.15);color:var(--acc);border:1px solid rgba(247,100,0,.34)}
+  .badge.hi{background:rgba(255,194,75,.15);color:var(--hot);border-color:rgba(255,194,75,.34)}
+  .badge.bay{background:#1d231f;color:var(--muted);border:1px solid var(--line2)}
+
+  /* ---- section heads ---- */
+  h2{font-family:"Sora";font-weight:700;font-size:13px;letter-spacing:.14em;
+     text-transform:uppercase;color:var(--faint);margin:34px 0 14px;
+     display:flex;align-items:center;gap:11px}
+  h2::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  /* ---- site cards ---- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px}
+  .card{background:var(--panel-solid);border:1px solid var(--line);border-radius:14px;
+        padding:15px 15px 13px;position:relative;overflow:hidden;transition:.18s border-color}
+  .card:hover{border-color:var(--line2);cursor:pointer}
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
+  .card.hi::before{background:var(--hot)}
+  .card .no{font-family:"Sora";font-weight:800;font-size:12px;color:var(--faint)}
+  .card h3{font-family:"Sora";font-weight:700;font-size:15.5px;margin:3px 0 2px;line-height:1.25}
+  .card .loc{color:var(--muted);font-size:12.5px;margin-bottom:12px}
+  .card .specs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}
+  .card .go{display:inline-flex;align-items:center;gap:7px;text-decoration:none;
+        color:var(--acc);font-family:"Sora";font-weight:600;font-size:13px}
+  .card .go svg{width:14px;height:14px}
+
+  footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);
+        color:var(--faint);font-size:12px;display:flex;justify-content:space-between;
+        flex-wrap:wrap;gap:8px}
+  a.link{color:var(--muted)}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="lockup">
+      <div class="mark"><span class="z">ZEEKR</span><span class="x">POWER</span></div>
+      <div class="mark" style="font-size:.62em;align-self:center">
+        <span class="x" style="margin-left:0">powered by</span><span class="d">DC HANDAL</span>
+      </div>
+    </div>
+    <p class="tag">Zeekr-branded fast-charging across Peninsular Malaysia, operated by DC Handal.
+       Tap any station for charger specs and live directions from where you are.</p>
+    <div class="chips">
+      <span class="chip"><span class="dot"></span><b>7</b> stations</span>
+      <span class="chip"><span class="dot"></span><b>18</b> charging bays</span>
+      <span class="chip"><span class="dot"></span>up to <b>400&nbsp;kW</b></span>
+      <span class="chip"><span class="dot"></span><b>5</b> states</span>
+    </div>
+  </header>
+
+  <div class="controls">
+    <button class="act primary" id="locate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+      Show my location
+    </button>
+    <button class="act" id="routeall">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+      Route through all 7
+    </button>
+  </div>
+
+  <div id="map"></div>
+
+  <h2>Stations &amp; charger configuration</h2>
+  <div class="grid" id="cards"></div>
+
+  <footer>
+    <span>DC Handal × Zeekr Power · Charging network</span>
+    <span id="ts"></span>
+  </footer>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+/* ---- site data (edit specs here anytime) ---- */
+const SITES = [
+  {n:"Amanjaya Walk, Sungai Petani", loc:"Kedah · highway-adjacent",      kW:240, bays:2, lat:5.6757001, lng:100.5085985},
+  {n:"Sunway Carnival Mall",         loc:"Penang · Seberang Jaya",        kW:240, bays:4, lat:5.3986313, lng:100.3980421},
+  {n:"MH Hotel Ipoh",                loc:"Perak · Ipoh",                  kW:120, bays:2, lat:4.6216430, lng:101.1171297},
+  {n:"PLUS Plaza Tol Sungkai",       loc:"Perak · NSE rest stop",         kW:240, bays:2, lat:3.9892130, lng:101.3157624},
+  {n:"Sunway Pyramid",               loc:"Selangor · B1 parking",         kW:220, bays:4, lat:3.0731724, lng:101.6075559},
+  {n:"PLUS Plaza Tol Bukit Gambir",  loc:"Johor · NSE rest stop",         kW:240, bays:2, lat:2.1939963, lng:102.6220911},
+  {n:"Johor Premium Outlets",        loc:"Johor · Zone F, Kulai",         kW:400, bays:2, lat:1.6028601, lng:103.6215983},
+];
+const HI = 300; // kW threshold flagged as ultra-fast
+
+/* ---- map ---- */
+const map = L.map('map',{scrollWheelZoom:false}).setView([3.9,101.7],6);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+  attribution:'© OpenStreetMap, © CARTO', maxZoom:19
+}).addTo(map);
+
+const bounds = [];
+SITES.forEach((s,i)=>{
+  bounds.push([s.lat,s.lng]);
+  const hot = s.kW>=HI;
+  const icon = L.divIcon({className:'',html:
+    `<div style="transform:translate(-50%,-100%)">
+       <div style="background:${hot?'#ffc24b':'#f76400'};color:#2a1400;font:700 11px Sora,sans-serif;
+            padding:3px 7px;border-radius:7px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.5)">
+         ${s.kW}kW · ${s.bays} bays</div>
+       <div style="width:12px;height:12px;border-radius:50%;background:${hot?'#ffc24b':'#f76400'};
+            border:2px solid #0c0f0d;margin:3px auto 0;box-shadow:0 2px 6px rgba(0,0,0,.6)"></div>
+     </div>`, iconSize:[0,0]});
+  const dir=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`;
+  L.marker([s.lat,s.lng],{icon}).addTo(map).bindPopup(
+    `<div class="pop"><h4>${s.n}</h4><div class="sub">${s.loc}</div>
+     <div class="spec"><span class="badge ${hot?'hi':''}">${s.kW} kW DC</span>
+     <span class="badge bay">${s.bays} bays</span></div>
+     <a href="${dir}" target="_blank" rel="noopener">Directions ›</a></div>`);
+});
+map.fitBounds(bounds,{padding:[45,45]});
+
+/* ---- locate me ---- */
+let me=null;
+document.getElementById('locate').onclick=()=>{
+  if(!navigator.geolocation){alert('Location not supported on this device.');return;}
+  navigator.geolocation.getCurrentPosition(p=>{
+    const c=[p.coords.latitude,p.coords.longitude];
+    if(me)map.removeLayer(me);
+    me=L.circleMarker(c,{radius:8,color:'#7cc8ff',fillColor:'#7cc8ff',fillOpacity:.9,weight:3})
+        .addTo(map).bindPopup('You are here').openPopup();
+    map.flyTo(c,9);
+  },()=>alert('Could not get your location. Check location permissions.'),{enableHighAccuracy:true});
+};
+
+/* ---- route through all 7 (north→south) ---- */
+document.getElementById('routeall').onclick=()=>{
+  const path=SITES.map(s=>`${s.lat},${s.lng}`).join('/');
+  window.open(`https://www.google.com/maps/dir/${path}/`,'_blank','noopener');
+};
+
+/* ---- site cards ---- */
+const cards=document.getElementById('cards');
+SITES.forEach((s,i)=>{
+  const hot=s.kW>=HI;
+  const dir=`https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}`;
+  const el=document.createElement('div');
+  el.className='card'+(hot?' hi':'');
+  el.innerHTML=`<div class="no">S${i+1}</div><h3>${s.n}</h3><div class="loc">${s.loc}</div>
+    <div class="specs"><span class="badge ${hot?'hi':''}">${s.kW} kW DC</span>
+    <span class="badge bay">${s.bays} charging bays</span></div>
+    <a class="go" href="${dir}" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+      Directions from my location</a>`;
+  el.onclick=e=>{ if(e.target.closest('a'))return; map.flyTo([s.lat,s.lng],11);
+                 document.getElementById('map').scrollIntoView({behavior:'smooth',block:'center'});};
+  cards.appendChild(el);
+});
+
+document.getElementById('ts').textContent='Network map · 7 sites';
+</script>
